@@ -9,7 +9,7 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
   const group = new T.Group();
   scene.add(group);
   const pads = [],
-    foam = [],
+    streaks = [],
     drops = [];
   const place = (g, c, x, y, z, a, b, d) => obj(g, c, x, y, z, a, b, d, group);
   // Split at each lip so the upstream and downstream pools stay level.
@@ -32,12 +32,12 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
     g.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
     g.setIndex(indices);
     g.computeVertexNormals();
-    mesh(g, color, 0, 0, 0, group);
+    return mesh(g, color, 0, 0, 0, group);
   }
   for (let j = 1; j < limits.length; j++) {
     const near = limits[j - 1],
       far = limits[j];
-    ribbon(near, far, -8, 8, 0, 0x338f9a);
+    ribbon(near, far, -8, 8, 0, 0x338f9a).visible=false;
     ribbon(near, far, -34, -7, 0.34, 0x90ac6d);
     ribbon(near, far, 7, 34, 0.34, 0x90ac6d);
   }
@@ -135,17 +135,7 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
   for (let i = 0; i < 145; i++) {
     const z = 12 - rand() * (16-stage.finishZ),
       off = (rand() - 0.5) * 13.5;
-    const m = place(
-      box,
-      i % 3 ? 0x79d0ce : 0xb2e0d9,
-      channel(stage, z) + off,
-      waterY(stage, z) + 0.024,
-      z,
-      0.06 + rand() * 0.11,
-      0.018,
-      0.26 + rand() * 0.64,
-    );
-    foam.push({ m, off });
+    streaks.push({z, off, width:.025+rand()*.045, length:.42+rand()*.89});
   }
   function addStone(x,z,r,top,role="river"){
     const bottom=waterY(stage,z)-.58;
@@ -167,14 +157,11 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
     const z=stage.checkpointZ-i*3.6,goal=i===16;
     addStone(channel(stage,z)+(goal?0:Math.sin(i*1.36)*1.45),z,goal?2.45:1.65,waterY(stage,z)+.69,goal?"spring":"river");
   }
-  return {group,foam,drops,pads,checkpoint};
+  const current=createRiverCurrent(T,group,stage,limits,pads,streaks);
+  return {group,current,drops,pads,checkpoint};
 }
 function animateRiver(stage, world, t, dt) {
-  for (const { m, off } of world.foam) {
-    let fz = m.position.z + dt * 1.9;
-    if (fz > 12) fz -= 16-stage.finishZ;
-    m.position.set(channel(stage, fz) + off, waterY(stage, fz) + 0.024, fz);
-  }
+  world.current.update(t,dt);
   for (const { m, base, span, phase } of world.drops)
     m.position.y =
       base + span * (1 - ((phase + t * (span > 2 ? 0.54 : 1.6)) % 1));
