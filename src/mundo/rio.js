@@ -143,10 +143,14 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
     mesh(new T.CylinderGeometry(r*.86,r*.88,.08,9),role==="river"?0xa6b197:0xb8c785,x,top-.04,z,group);
     const pad={x,z,r:r*.81,top,role}; pads.push(pad);return pad;
   }
-  for(let i=0;i<=16;i++){
-    const z=-3.6*i,offset=i===0||i===16?0:Math.sin(i*1.36)*1.45;
-    addStone(channel(stage,z)+offset,z,i===16?1.85:1.55+rand()*.25,.69,i===16?"launch":"river");
+  for (const [distance, offset] of meanderStones) {
+    const z = -distance;
+    addStone(channel(stage, z) + offset, z, 1.55 + rand() * .25, .69);
   }
+  const [sideDistance, sideOffset] = meanderSideStone;
+  const sideZ = -sideDistance;
+  addStone(channel(stage, sideZ) + sideOffset, sideZ, 1.45, .69);
+  addStone(channel(stage, stage.launchZ), stage.launchZ, 1.85, .69, "launch");
   const mid=channel(stage,stage.launchZ);
   let checkpoint;
   for(let i=1;i<=3;i++){
