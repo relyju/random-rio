@@ -30,7 +30,7 @@ function createFrog({ T, scene, obj, sphere }) {
   scene.add(ring);
   return { frog, ring };
 }
-function moveFrog(player, keys, jumpRequest, pads, stage, frog, dt, reachedUpper) {
+function moveFrog(player, keys, jumpRequest, pads, stage, frog, dt, reachedUpper, viewYaw = 0) {
   let { x, y, z, vy, jumping } = player;
   const surface = () =>
     pads.find((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r);
@@ -42,7 +42,14 @@ function moveFrog(player, keys, jumpRequest, pads, stage, frog, dt, reachedUpper
     dz =
       +(keys.has("KeyS") || keys.has("ArrowDown")) -
       +(keys.has("KeyW") || keys.has("ArrowUp"));
-  let len = Math.hypot(dx, dz);
+  // Turning the camera in midair must not rotate a jump already underway.
+  if (!jumping) player.airYaw = viewYaw;
+  const heading = player.airYaw ?? viewYaw;
+  const cos = Math.cos(heading), sin = Math.sin(heading);
+  const localX = dx;
+  dx = localX * cos + dz * sin;
+  dz = dz * cos - localX * sin;
+  const len = Math.hypot(dx, dz);
   if (len) {
     dx /= len;
     dz /= len;

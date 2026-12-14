@@ -23,6 +23,9 @@ function game() {
     last = 0,
     noticeTimer = 0,
     deadTimer = 0;
+  world.group.updateWorldMatrix(true, true);
+  const view = createRiverCamera(renderer.domElement, camera, world.group,
+    () => state === "play" || state === "dead", () => { if (state === "play") pause(); });
   const keys = new Set();
   let jumpRequest = false;
   function say(s, time) {
@@ -33,6 +36,8 @@ function game() {
     const spawn=level===0?world.pads[0]:world.checkpoint;
     Object.assign(player,{x:spawn.x,z:spawn.z,y:spawn.top,vy:0,jumping:false});
     cameraHeight=spawn.top;
+    view.center();
+    player.airYaw = 0;
     resetFish();
     life = 100;
     state = "play";
@@ -46,11 +51,13 @@ function game() {
   function pause() {
     if (state === "play") {
       state = "pause";
+      view.release();
       keys.clear();
       jumpRequest = false;
       panel("En pausa", "Tu ranita te espera en el río.", "Continuar");
     } else if (state === "pause") {
       state = "play";
+      view.capture();
       $("panel").hidden = true;
     }
   }
@@ -61,6 +68,7 @@ function game() {
     if (state === "pause") return pause();
     level=0;
     reset();
+    view.capture();
     say("Nivel " + (level + 1) + " · " + levels[level].name, 2.5);
   };
   onkeydown = (e) => {
@@ -72,7 +80,9 @@ function game() {
     )
       e.preventDefault();
     if (e.code === "KeyP" && !e.repeat) pause();
+    if (e.code === "Escape" && state === "play") { pause(); return; }
     if (state === "play") {
+      if (e.code === "KeyC") view.center();
       keys.add(e.code);
       if (e.code === "Space" && !e.repeat) jumpRequest = true;
     }
@@ -91,6 +101,7 @@ function game() {
         frog,
         dt,
         level===1,
+        view.yaw,
       );
     jumpRequest = false;
     let damage=0;
@@ -112,6 +123,7 @@ function game() {
         say("Nivel 2 · La naciente · Punto de control",3.5);
       }else if(pad?.role==="spring"){
         state="win";
+        view.release();
         panel("¡La naciente!","Llegaste al manantial de la montaña con "+life+" % de vida.","Volver a jugar");
       }
     }
@@ -135,13 +147,10 @@ function game() {
     ring.position.set(x, height + 0.045, z);
     ring.visible = y < height + 0.18;
     if (state !== "pause") animateRiver(stage, world, t, dt);
-    const ahead = channel(stage, z - 5),
-      behind = channel(stage, z + 6);
     const approach=Math.max(0,1-Math.abs(z-stage.launchZ)/10);
     const targetHeight=Math.max(height,y-(jumping?1:0))+approach*.85;
     cameraHeight+=(targetHeight-cameraHeight)*(1-Math.exp(-5*dt));
-    camera.position.set(x * 0.72 + behind * 0.28, cameraHeight + 7.6, z + 10.8);
-    camera.lookAt(x * 0.5 + ahead * 0.5, cameraHeight + 1.2, z - 5.4);
+    view.update(x, cameraHeight, z);
     renderer.render(scene, camera);
   }
   function resize() {
