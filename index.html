@@ -1,4 +1,40 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Random Río · Aguas arriba</title><style>
-*{box-sizing:border-box}body{margin:0;background:#253f48;color:#fff;font-family:"Trebuchet MS",sans-serif;overflow:hidden}canvas{display:block;width:100vw;height:100dvh}header,footer,#hud{position:fixed;pointer-events:none}header{left:4vw;top:4vh;text-shadow:0 2px 12px #123734}header strong{font:italic bold clamp(26px,4vw,48px) Georgia}header small{display:block;text-transform:uppercase;letter-spacing:.22em;font-size:13px;margin-bottom:4px}#hud{right:4vw;top:4vh;background:#123834e8;padding:13px 20px;border-radius:18px;min-width:155px}progress{width:100%;height:9px;accent-color:#d3f187}footer{bottom:3vh;text-align:center;width:100%;font-size:15px}footer span{background:#143437dc;border-radius:12px;padding:9px 18px}#panel{position:fixed;left:5vw;bottom:13vh;padding:26px 30px;max-width:min(430px,90vw);border-radius:18px;background:#10372ff2;box-shadow:0 16px 50px #132a264d}h1{margin:0;font:italic bold clamp(38px,6vw,65px)/1 Georgia;color:#f2f8cb}p{line-height:1.5}button{border:0;background:#ceef80;color:#193926;font:bold 17px inherit;font-size:17px;font-weight:bold;padding:13px 22px;border-radius:24px;cursor:pointer}button:focus-visible{outline:3px solid white}#notice{position:fixed;top:18vh;width:100%;text-align:center;color:#fff7bb;text-shadow:0 1px 5px #183a38;font-weight:bold}#error{position:fixed;inset:30% 10% auto;background:#193d38;padding:24px}
-</style><header><small>Río de montaña</small><strong>Random Río</strong></header><div id="hud">Vida <b id="life">100 %</b><br><progress id="health" max="100" value="100"></progress><br><small id="dist">Nivel 1/2 · 0 / 58 m · Los meandros</small></div><main id="panel"><h1 id="title">Los meandros</h1><p id="info">Lleva a la ranita hasta la poza al pie de la cascada. Salta entre piedras o nada para alcanzar la siguiente. Vigila al pez bajo el agua.</p><button id="go">Empezar</button></main><div id="notice" aria-live="polite"></div><footer><span>WASD o flechas · Mover &nbsp; | &nbsp; Espacio · Saltar &nbsp; | &nbsp; P · Pausa</span></footer>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="juego.js?v=69464b35"></script></html>
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Random Río · Aguas arriba</title
+  ><link rel="stylesheet" href="estilos/juego.css" />
+  <header><small>Río de montaña</small><strong>Random Río</strong></header>
+  <div id="hud">
+    Vida <b id="life">100 %</b><br /><progress
+      id="health"
+      max="100"
+      value="100"
+    ></progress
+    ><br /><small id="dist">Nivel 1/2 · 0 / 58 m · Los meandros</small>
+  </div>
+  <main id="panel">
+    <h1 id="title">Los meandros</h1>
+    <p id="info">
+      Lleva a la ranita hasta la poza al pie de la cascada. Salta entre piedras
+      o nada para alcanzar la siguiente. Vigila al pez bajo el agua.
+    </p>
+    <button id="go">Empezar</button>
+  </main>
+  <div id="notice" aria-live="polite"></div>
+  <footer>
+    <span
+      >WASD o flechas · Mover &nbsp; | &nbsp; Espacio · Saltar &nbsp; | &nbsp; P
+      · Pausa</span
+    >
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="src/niveles/niveles.js"></script>
+  <script src="src/graficos/escena.js"></script>
+  <script src="src/mundo/rio.js"></script>
+  <script src="src/personajes/rana.js"></script>
+  <script src="src/personajes/pez.js"></script>
+  <script src="src/interfaz/pantalla.js"></script>
+  <script src="src/partida.js"></script>
+</html>
