@@ -7,12 +7,11 @@ const route = {
 };
 // Distance upstream from the start, followed by offset from the river center.
 const meanderStones = [
-  [0, 0], [3.6, 1.42], [7.2, .59], [12.4, -.9],
-  [16.5, -.5], [23.1, .45], [27.3, 1.2], [32.6, .5],
-  [36.8, -.6], [44.0, -.25], [47.8, .85], [52.6, .5],
+  [0, 0], [4.8, .7], [12.1, .55], [19.4, .2], [26.8, -.3],
+  [34.2, .45], [42.1, -.65], [49.8, -.65],
 ];
 // A two-jump route along the bank beside the first long crossing.
-const meanderSideStone = [19.8, 3.45];
+const meanderSideStone = [23.1, 3.35];
 const stepHeight = 0.88;
 
 function channel(stage, z) {
