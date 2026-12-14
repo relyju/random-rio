@@ -8,8 +8,8 @@ function hud(life, z, level) {
     "Nivel " +
     (level + 1) +
     "/2 · " +
-    Math.min(58, Math.round(Math.max(0, -z))) +
-    " / 58 m · " +
+    Math.min(122, Math.round(Math.max(0, -z))) +
+    " / 122 m · " +
     levels[level].name;
 }
 function panel(h, msg, button) {

@@ -30,7 +30,7 @@ function createFrog({ T, scene, obj, sphere }) {
   scene.add(ring);
   return { frog, ring };
 }
-function moveFrog(player, keys, jumpRequest, pads, stage, frog, dt) {
+function moveFrog(player, keys, jumpRequest, pads, stage, frog, dt, reachedUpper) {
   let { x, y, z, vy, jumping } = player;
   const surface = () =>
     pads.find((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r);
@@ -55,12 +55,13 @@ function moveFrog(player, keys, jumpRequest, pads, stage, frog, dt) {
   const speed = jumping ? 5.9 : swim ? 3.9 : 4.4;
   const prevX = x,
     prevZ = z;
-  z = Math.max(-59, Math.min(2.7, z + (dz * speed + (swim ? 0.35 : 0)) * dt));
+  z = Math.max(stage.finishZ-1.4, Math.min(2.7, z + (dz * speed + (swim ? (z < stage.launchZ && z >= stage.lipZ ? 2.0 : 0.35) : 0)) * dt));
   const mid = channel(stage, z);
   x = Math.max(mid - 6.7, Math.min(mid + 6.7, x + dx * speed * dt));
   const landing = surface(),
     pool = waterY(stage, z);
   if (
+    (!reachedUpper && prevZ >= stage.lipZ && z < stage.lipZ && landing?.role !== "checkpoint") ||
     (landing && landing !== onRock && y < landing.top - 0.13) ||
     (pool > waterY(stage, prevZ) && y < pool - 0.18)
   ) {

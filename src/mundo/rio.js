@@ -13,14 +13,15 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
     drops = [];
   const place = (g, c, x, y, z, a, b, d) => obj(g, c, x, y, z, a, b, d, group);
   // Split at each lip so the upstream and downstream pools stay level.
-  const limits = [17, ...stage.steps, -78];
-  function ribbon(near, far, left, right, height, color) {
+  const limits = [17, ...stage.steps, stage.finishZ-6];
+  function ribbon(near, far, left, right, offset, color) {
     const count = Math.ceil((near - far) / 1.2),
       vertices = [],
       indices = [];
     for (let i = 0; i <= count; i++) {
       const z = near + ((far - near) * i) / count,
         mid = channel(stage, z);
+      const height = offset + waterY(stage, Math.max(far + .0001, Math.min(near - .0001, z)));
       vertices.push(mid + left, height, z, mid + right, height, z);
       if (i < count) {
         const n = 2 * i;
@@ -35,23 +36,22 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
   }
   for (let j = 1; j < limits.length; j++) {
     const near = limits[j - 1],
-      far = limits[j],
-      h = waterY(stage, (near + far) / 2);
-    ribbon(near, far, -8, 8, h, 0x338f9a);
-    ribbon(near, far, -34, -7, h + 0.34, 0x90ac6d);
-    ribbon(near, far, 7, 34, h + 0.34, 0x90ac6d);
+      far = limits[j];
+    ribbon(near, far, -8, 8, 0, 0x338f9a);
+    ribbon(near, far, -34, -7, 0.34, 0x90ac6d);
+    ribbon(near, far, 7, 34, 0.34, 0x90ac6d);
   }
   for (const lip of stage.steps) {
     const mid = channel(stage, lip),
-      low = waterY(stage, lip);
+      low = waterY(stage, lip), fallHeight = lip === stage.lipZ ? stage.rise : stepHeight;
     place(
       box,
       0x94dcd1,
       mid,
-      low + stepHeight / 2,
+      low + fallHeight / 2,
       lip,
       15.8,
-      stepHeight,
+      fallHeight,
       0.14,
     );
     for (let i = 0; i < 23; i++) {
@@ -66,7 +66,7 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
         0.26,
         0.07,
       );
-      drops.push({ m, base: low, span: stepHeight, phase: rand() });
+      drops.push({ m, base: low, span: fallHeight, phase: rand() });
       place(
         rock,
         0xb5e4d8,
@@ -79,8 +79,16 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
       );
     }
   }
+  // Granite shoulders frame the central curtain and leave the jumping lane open.
+  for (const sign of [-1,1]) {
+    for (let j=0;j<5;j++) {
+      const z=stage.lipZ-1+j*.24;
+      place(rock,j%2?0x617a73:0x7a8b80,channel(stage,stage.lipZ)+sign*(6.3+j*.94),
+        1.6+j*.53,z,1.45,2.1+j*.62,1.65);
+    }
+  }
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 58; i++) {
+    for (let i = 0; i < 91; i++) {
       const z = 15 - i * 1.6,
         h = 3 + rand() * 5,
         x = channel(stage, z) + side * (9 + rand() * 10),
@@ -98,7 +106,7 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
       );
       place(box, 0x584f3a, x, base + 0.9, z, 0.3, 1.5, 0.3);
     }
-    for (let i = 0; i < 39; i++) {
+    for (let i = 0; i < 62; i++) {
       const z = 15 - i * 2.4;
       place(
         rock,
@@ -114,29 +122,18 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
   }
   for (let i = -3; i <= 3; i++) {
     const h = 18 + rand() * 17,
-      z = -85 - Math.abs(i) * 4;
+      z = stage.finishZ - 36 - Math.abs(i) * 4;
     place(cone, 0x66878b, i * 12, h / 2 - 2, z, 17, h, 16);
     place(cone, 0xebf0db, i * 12, h * 0.87 - 2, z, 4.45, h * 0.26, 4.2);
   }
-  const summit = waterY(stage, -61),
-    cx = channel(stage, -61);
-  place(rock, 0x637e78, cx, 5 + summit, -68, 14, 13, 7);
-  place(box, 0x9ee1d9, cx, 7 + summit, -60.7, 3.1, 14, 0.55);
-  for (let i = 0; i < 18; i++) {
-    const m = place(
-      box,
-      0xd5f6ed,
-      cx + (rand() - 0.5) * 2.8,
-      summit,
-      -60.36,
-      0.075,
-      0.7 + rand(),
-      0.12,
-    );
-    drops.push({ m, base: summit, span: 14, phase: rand() });
-  }
-  for (let i = 0; i < 84; i++) {
-    const z = 12 - rand() * 76,
+  // Alpine spring emerging from the summit ridge, directly above the final pool.
+  const sourceZ=stage.finishZ-3.5, sx=channel(stage,stage.finishZ), sy=waterY(stage,sourceZ);
+  place(cone,0x627d79,sx,sy-12,sourceZ-2,24,30,17);
+  place(rock,0x889b91,sx,sy+.8,sourceZ-1.8,3.6,2.5,1.7);
+  place(rock,0xe0ead7,sx,sy+2.65,sourceZ-2,2.1,.9,1.2);
+  place(box,0xace7dc,sx,sy+.72,sourceZ,1.45,1.5,.25);
+  for (let i = 0; i < 145; i++) {
+    const z = 12 - rand() * (16-stage.finishZ),
       off = (rand() - 0.5) * 13.5;
     const m = place(
       box,
@@ -150,37 +147,32 @@ function makeWorld(stage, { T, scene, obj, mesh, rock, cone, box }) {
     );
     foam.push({ m, off });
   }
-  for (let i = 0; i < 17; i++) {
-    const z = -i * 3.6,
-      x =
-        channel(stage, z) +
-        (i === 0 || i === 16 ? 0 : Math.sin(i * 1.36) * 1.45);
-    const r = i === 16 ? 2.45 : 1.55 + rand() * 0.25,
-      base = waterY(stage, z);
-    mesh(
-      new T.CylinderGeometry(r * 0.88, r, 1.18, 9),
-      0x81928a,
-      x,
-      base + 0.02,
-      z,
-      group,
-    );
-    mesh(
-      new T.CylinderGeometry(r * 0.86, r * 0.88, 0.08, 9),
-      i === 16 ? 0xbed889 : 0xa6b197,
-      x,
-      base + 0.65,
-      z,
-      group,
-    );
-    pads.push({ x, z, r: r * 0.81, top: base + 0.69 });
+  function addStone(x,z,r,top,role="river"){
+    const bottom=waterY(stage,z)-.58;
+    mesh(new T.CylinderGeometry(r*.88,r,top-bottom-.08,9),0x81928a,x,(top+bottom-.08)/2,z,group);
+    mesh(new T.CylinderGeometry(r*.86,r*.88,.08,9),role==="river"?0xa6b197:0xb8c785,x,top-.04,z,group);
+    const pad={x,z,r:r*.81,top,role}; pads.push(pad);return pad;
   }
-  return { group, foam, drops, pads };
+  for(let i=0;i<=16;i++){
+    const z=-3.6*i,offset=i===0||i===16?0:Math.sin(i*1.36)*1.45;
+    addStone(channel(stage,z)+offset,z,i===16?1.85:1.55+rand()*.25,.69,i===16?"launch":"river");
+  }
+  const mid=channel(stage,stage.launchZ);
+  let checkpoint;
+  for(let i=1;i<=3;i++){
+    const z=stage.launchZ-2.4*i;
+    checkpoint=addStone(mid+(i===2?1.35:-1.35),z,1.32,.69+stage.rise*i/3,i===3?"checkpoint":"ledge");
+  }
+  for(let i=1;i<=16;i++){
+    const z=stage.checkpointZ-i*3.6,goal=i===16;
+    addStone(channel(stage,z)+(goal?0:Math.sin(i*1.36)*1.45),z,goal?2.45:1.65,waterY(stage,z)+.69,goal?"spring":"river");
+  }
+  return {group,foam,drops,pads,checkpoint};
 }
 function animateRiver(stage, world, t, dt) {
   for (const { m, off } of world.foam) {
     let fz = m.position.z + dt * 1.9;
-    if (fz > 12) fz -= 76;
+    if (fz > 12) fz -= 16-stage.finishZ;
     m.position.set(channel(stage, fz) + off, waterY(stage, fz) + 0.024, fz);
   }
   for (const { m, base, span, phase } of world.drops)

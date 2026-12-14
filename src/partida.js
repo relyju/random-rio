@@ -3,17 +3,20 @@
 function game() {
   const graphics = createGraphics();
   const { camera, renderer, scene } = graphics;
-  const worlds = levels.map((stage) => makeWorld(stage, graphics));
-  let level = 0;
-  function selectLevel(index) {
-    level = index;
-    worlds.forEach((w, i) => (w.group.visible = i === level));
-  }
-  selectLevel(0);
+  const stage=route, world=makeWorld(stage,graphics);
+  let level=0;
   const { frog, ring } = createFrog(graphics);
-  const fish = createFish(graphics);
+  const fishModels=[createFish(graphics),createFish(graphics,true)];
   const player = { x: 0, z: 0, y: 0.69, vy: 0, jumping: false };
-  const enemy = { fishX: 3, fishZ: -7, cool: 0 };
+  const enemies=[
+    {home:-7,minZ:stage.launchZ+4,maxZ:2.7},
+    {home:stage.checkpointZ-4,minZ:stage.finishZ+2,maxZ:stage.checkpointZ-1.8}
+  ];
+  function resetFish(){
+    for(const e of enemies)Object.assign(e,{fishX:channel(stage,e.home)+2,fishZ:e.home,cool:0});
+  }
+  resetFish();
+  let cameraHeight=.69;
   let state = "intro",
     life = 100,
     t = 0,
@@ -27,8 +30,10 @@ function game() {
     noticeTimer = time;
   }
   function reset() {
-    Object.assign(player, { x: 0, z: 0, y: 0.69, vy: 0, jumping: false });
-    Object.assign(enemy, { fishX: 3, fishZ: -7, cool: 0 });
+    const spawn=level===0?world.pads[0]:world.checkpoint;
+    Object.assign(player,{x:spawn.x,z:spawn.z,y:spawn.top,vy:0,jumping:false});
+    cameraHeight=spawn.top;
+    resetFish();
     life = 100;
     state = "play";
     keys.clear();
@@ -50,11 +55,11 @@ function game() {
     }
   }
   $("info").textContent =
-    "Sigue las curvas del río hasta la poza verde. Después te esperan tres saltos de agua en Las cascadas.";
+    "Remonta el río hasta su naciente. Tres piedras en zigzag te llevarán sobre la gran cascada.";
   hud(life, player.z, level);
   $("go").onclick = () => {
     if (state === "pause") return pause();
-    selectLevel(state === "between" ? 1 : 0);
+    level=0;
     reset();
     say("Nivel " + (level + 1) + " · " + levels[level].name, 2.5);
   };
@@ -77,26 +82,21 @@ function game() {
     if (state === "play") pause();
   };
   function tick(dt) {
-    const stage = levels[level],
-      pad = moveFrog(
+    const pad = moveFrog(
         player,
         keys,
         jumpRequest,
-        worlds[level].pads,
+        world.pads,
         stage,
         frog,
         dt,
+        level===1,
       );
     jumpRequest = false;
-    const damage = moveFish(
-      enemy,
-      player,
-      stage,
-      !player.jumping && !pad,
-      t,
-      dt,
-      fish,
-    );
+    let damage=0;
+    enemies.forEach((enemy,i)=>{
+      damage+=moveFish(enemy,player,stage,!player.jumping&&!pad,t,dt,fishModels[i]);
+    });
     if (damage) {
       life = Math.max(0, life - damage);
       say("¡El pez! Busca una roca · −" + damage + " puntos", 1.5);
@@ -106,21 +106,13 @@ function game() {
         say("Sin vida · Volviendo al inicio…", 2);
       }
     }
-    if (pad && !player.jumping && player.z < -56 && state === "play") {
-      if (level === 0) {
-        state = "between";
-        panel(
-          "¡Primer tramo completo!",
-          "Más arriba, tres cascadas cortan el cauce. Salta desde las rocas cercanas a cada caída.",
-          "Jugar nivel 2",
-        );
-      } else {
-        state = "win";
-        panel(
-          "¡Llegaste!",
-          "La ranita alcanzó la poza de la cascada con " + life + " % de vida.",
-          "Volver a jugar",
-        );
+    if(!player.jumping && state==="play"){
+      if(level===0 && pad?.role==="checkpoint"){
+        level=1;
+        say("Nivel 2 · La naciente · Punto de control",3.5);
+      }else if(pad?.role==="spring"){
+        state="win";
+        panel("¡La naciente!","Llegaste al manantial de la montaña con "+life+" % de vida.","Volver a jugar");
       }
     }
     hud(life, player.z, level);
@@ -134,25 +126,22 @@ function game() {
     if (state === "dead" && (deadTimer -= dt) <= 0) reset();
     if (state !== "pause" && noticeTimer > 0 && (noticeTimer -= dt) <= 0)
       $("notice").textContent = "";
-    const { x, y, z, jumping } = player,
-      { fishX, fishZ, cool } = enemy;
+    const {x,y,z,jumping}=player;
+    const cool=Math.max(...enemies.map(e=>e.cool));
     frog.position.set(x, y + (jumping ? 0 : Math.sin(t * 4) * 0.025), z);
     frog.visible = !(cool > 0 && Math.sin(t * 32) > 0.65);
-    const stage = levels[level],
-      world = worlds[level],
-      height = waterY(stage, z);
-    fish.position.set(
-      fishX,
-      waterY(stage, fishZ) + 0.02 + Math.sin(t * 4) * 0.08,
-      fishZ,
-    );
+    const height=waterY(stage,z);
+    enemies.forEach(({fishX,fishZ},i)=>fishModels[i].position.set(fishX,waterY(stage,fishZ)+.02+Math.sin(t*4)*.08,fishZ));
     ring.position.set(x, height + 0.045, z);
     ring.visible = y < height + 0.18;
     if (state !== "pause") animateRiver(stage, world, t, dt);
     const ahead = channel(stage, z - 5),
       behind = channel(stage, z + 6);
-    camera.position.set(x * 0.72 + behind * 0.28, height + 7.6, z + 10.8);
-    camera.lookAt(x * 0.5 + ahead * 0.5, height + 1.2, z - 5.4);
+    const approach=Math.max(0,1-Math.abs(z-stage.launchZ)/10);
+    const targetHeight=Math.max(height,y-(jumping?1:0))+approach*.85;
+    cameraHeight+=(targetHeight-cameraHeight)*(1-Math.exp(-5*dt));
+    camera.position.set(x * 0.72 + behind * 0.28, cameraHeight + 7.6, z + 10.8);
+    camera.lookAt(x * 0.5 + ahead * 0.5, cameraHeight + 1.2, z - 5.4);
     renderer.render(scene, camera);
   }
   function resize() {
